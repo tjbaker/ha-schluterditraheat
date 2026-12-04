@@ -1,8 +1,11 @@
 """Unit tests for Schluter API client."""
 
+import asyncio
 from datetime import datetime, timezone, UTC
 
+import aiohttp
 import pytest
+from yarl import URL
 
 from custom_components.schluterditraheat.api import (
     SchluterApi,
@@ -389,7 +392,7 @@ class TestRetryOnAuth:
             status=401,
         )
 
-        with pytest.raises(SchluterAuthenticationError, match="Re-authentication failed"):
+        with pytest.raises(SchluterAuthenticationError, match="Invalid username or password"):
             await api_client.get_locations()
 
     async def test_no_infinite_retry_loop(self, api_client, mock_aiohttp):
@@ -844,6 +847,79 @@ class TestReviewRegressions:
 
         with pytest.raises(SchluterRateLimitError):
             await api_client.get_locations()
+
+    async def test_reauth_propagates_connection_error(self, api_client, mock_aiohttp):
+        """Test a network failure during re-auth does not ask for the password."""
+        api_client._session_id = "expired"
+        api_client._account_id = 10001
+
+        mock_aiohttp.get(
+            f"{API_BASE_URL}/locations?account$id=10001",
+            status=401,
+        )
+        mock_aiohttp.post(
+            f"{API_BASE_URL}/login",
+            exception=aiohttp.ClientConnectionError("offline"),
+        )
+
+        with pytest.raises(SchluterConnectionError):
+            await api_client.get_locations()
+
+    async def test_concurrent_expiry_logs_in_once(self, api_client, mock_aiohttp):
+        """Test requests that expire together share one replacement session."""
+        api_client._session_id = "old_session"
+        api_client._account_id = 10001
+
+        # Only one login is registered: a second attempt would fail to connect.
+        mock_aiohttp.post(
+            f"{API_BASE_URL}/login",
+            payload={"session": "new_session", "account": {"id": 10001}},
+            status=200,
+        )
+
+        await asyncio.gather(*(api_client._reauthenticate("old_session") for _ in range(4)))
+
+        assert api_client._session_id == "new_session"
+        assert len(mock_aiohttp.requests[("POST", URL(f"{API_BASE_URL}/login"))]) == 1
+        assert api_client.stats.reauthentications == 1
+
+    async def test_concurrent_requests_share_one_login(self, api_client, mock_aiohttp):
+        """Test two requests rejected on the same session retry on one new session."""
+        api_client._session_id = "old_session"
+        api_client._account_id = 10001
+        locations = f"{API_BASE_URL}/locations?account$id=10001"
+        devices = f"{API_BASE_URL}/devices?location$id=30001"
+
+        mock_aiohttp.get(locations, status=401)
+        mock_aiohttp.get(devices, payload={"error": {"code": "USRSESSEXP"}}, status=200)
+        mock_aiohttp.post(
+            f"{API_BASE_URL}/login",
+            payload={"session": "new_session", "account": {"id": 10001}},
+            status=200,
+        )
+        mock_aiohttp.get(locations, payload=[{"id": 30001, "name": "Home"}], status=200)
+        mock_aiohttp.get(devices, payload=[{"id": 40001, "identifier": "abc"}], status=200)
+
+        # Yield during the login so the second request is sent, and rejected,
+        # on the old session before the new one exists.
+        login = api_client.authenticate
+
+        async def slow_login() -> None:
+            await asyncio.sleep(0)
+            await login()
+
+        api_client.authenticate = slow_login
+
+        found_locations, found_devices = await asyncio.gather(
+            api_client.get_locations(), api_client.get_devices(30001)
+        )
+
+        assert found_locations == [{"id": 30001, "name": "Home"}]
+        assert found_devices == [{"id": 40001, "identifier": "abc"}]
+        assert len(mock_aiohttp.requests[("POST", URL(f"{API_BASE_URL}/login"))]) == 1
+        for url in (locations, devices):
+            retry = mock_aiohttp.requests[("GET", URL(url))][-1]
+            assert retry.kwargs["headers"]["session-id"] == "new_session"
 
 
 class TestLoadWattParsing:
