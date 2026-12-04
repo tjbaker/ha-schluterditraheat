@@ -42,9 +42,9 @@ class TestRefreshButton:
         button = SchluterRefreshButton(coordinator, 40001)
 
         assert button._attr_unique_id == "aa11bb22cc33dd44_refresh"
-        assert button._attr_device_info["identifiers"] == {
-            ("schluterditraheat", "aa11bb22cc33dd44")
-        }
+        assert button.device_info.identifiers == {("schluterditraheat", "aa11bb22cc33dd44")}
+        # The API reports sku as "?"; the shared device info must not register that.
+        assert button.device_info.model != "?"
         assert button._attr_translation_key == "refresh"
 
     async def test_press_requests_refresh(self, coordinator):

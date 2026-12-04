@@ -7,10 +7,9 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SchluterConfigEntry, SchluterDataUpdateCoordinator
-from .const import DOMAIN
+from .entity import SchluterEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ async def async_setup_entry(
     )
 
 
-class SchluterRefreshButton(CoordinatorEntity[SchluterDataUpdateCoordinator], ButtonEntity):
+class SchluterRefreshButton(SchluterEntity, ButtonEntity):
     """Button that forces an immediate poll of the Schluter cloud.
 
     The scheduled poll runs at SCAN_INTERVAL (300s, the minimum cadence Sinope
@@ -37,23 +36,12 @@ class SchluterRefreshButton(CoordinatorEntity[SchluterDataUpdateCoordinator], Bu
     making everyone poll faster.
     """
 
-    _attr_has_entity_name = True
     _attr_translation_key = "refresh"
 
     def __init__(self, coordinator: SchluterDataUpdateCoordinator, device_id: int) -> None:
         """Initialize the refresh button."""
-        super().__init__(coordinator)
-        self._device_id = device_id
-
-        thermostat = coordinator.data[device_id]
-        self._attr_unique_id = f"{thermostat['identifier']}_refresh"
-
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, thermostat["identifier"])},
-            "name": thermostat.get("group_name") or thermostat.get("name"),
-            "manufacturer": thermostat.get("vendor", "Schluter"),
-            "model": thermostat.get("sku", "DITRA-HEAT-E-WiFi"),
-        }
+        super().__init__(coordinator, device_id)
+        self._attr_unique_id = f"{self._identifier}_refresh"
 
     async def async_press(self) -> None:
         """Refresh coordinator data now.
@@ -66,8 +54,3 @@ class SchluterRefreshButton(CoordinatorEntity[SchluterDataUpdateCoordinator], Bu
         """
         _LOGGER.debug("Manual refresh requested for device %s", self._device_id)
         await self.coordinator.async_request_refresh()
-
-    @property
-    def available(self) -> bool:
-        """Return True if entity is available."""
-        return self._device_id in self.coordinator.data
