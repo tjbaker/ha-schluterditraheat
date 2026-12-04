@@ -32,6 +32,7 @@ ERROR_DAILY_LIMIT = "ACCDAYREQMAX"  # daily request cap; Neviweb documents
 ERROR_RATE_LIMIT = "ACCRATELIMIT"  # logging in too frequently
 ERROR_SESSION_LIMIT = "ACCSESSEXC"  # too many concurrent sessions
 ERROR_SESSION_EXPIRED = "USRSESSEXP"  # session expired; re-authenticate
+ERROR_BAD_LOGIN = "USRBADLOGIN"  # wrong email or password, sent with HTTP 200
 
 
 class SchluterApiError(Exception):
@@ -170,6 +171,8 @@ class SchluterApi:
             raise SchluterSessionExpiredError("Server session expired")
         if code == ERROR_RATE_LIMIT:
             raise SchluterRateLimitError("Login rate limited; wait a few minutes and try again.")
+        if code == ERROR_BAD_LOGIN:
+            raise SchluterAuthenticationError("Invalid username or password")
         raise SchluterApiError(f"API error: {code}")
 
     async def authenticate(self) -> None:
@@ -226,26 +229,24 @@ class SchluterApi:
         except aiohttp.ClientError as err:
             raise SchluterConnectionError(f"Connection error: {err}") from err
 
-    async def _reauthenticate(self) -> None:
-        """Re-authenticate after session expiry.
+    async def _reauthenticate(self, expired_session: str) -> None:
+        """Re-authenticate after ``expired_session`` was rejected.
 
-        Acquires an auth lock to prevent concurrent re-authentication from
-        multiple simultaneous 401 responses.
+        Requests that fail on the same session share one login: whoever gets
+        the lock first replaces the session and the rest reuse it. Logging in
+        once per failed request would leave the extra sessions open, and they
+        count toward the account's session cap.
+
+        Errors from the login propagate unchanged. Only rejected credentials
+        are an authentication failure; network errors, rate limits and the
+        session cap are transient and must not ask the user for a password.
         """
         async with self._auth_lock:
+            if self._session_id != expired_session:
+                return
             _LOGGER.debug("Session expired, re-authenticating")
             self.stats.note_reauthentication()
-            try:
-                await self.authenticate()
-            except SchluterRateLimitError, SchluterSessionLimitError:
-                # Login rate/daily limits and the session cap are transient —
-                # let the coordinator retry rather than mislabeling them as an
-                # auth failure that asks the user for their password again.
-                raise
-            except SchluterApiError as err:
-                raise SchluterAuthenticationError(
-                    "Re-authentication failed after session expiry"
-                ) from err
+            await self.authenticate()
 
     async def _request(
         self,
@@ -269,15 +270,16 @@ class SchluterApi:
 
         url = f"{API_BASE_URL}{endpoint}"
         self.stats.note_request()
+        request_session = self._session_id
 
         # Add session to both Cookie header and session-id header
         headers = kwargs.pop("headers", {})
-        headers["session-id"] = self._session_id
+        headers["session-id"] = request_session
         headers["Content-Type"] = "application/json"
 
         # Add session to cookies
         cookies = {
-            "session": self._session_id,
+            "session": request_session,
         }
         if self._refresh_token:
             cookies["refreshToken"] = self._refresh_token
@@ -290,7 +292,7 @@ class SchluterApi:
                     self._capture_rate_limit(resp.headers)
                     if resp.status in (401, 403):
                         if _retry_auth:
-                            await self._reauthenticate()
+                            await self._reauthenticate(request_session)
                             return await self._request(
                                 method, endpoint, _retry_auth=False, **kwargs
                             )
@@ -309,7 +311,7 @@ class SchluterApi:
                     if isinstance(data, dict) and "error" in data:
                         code = (data["error"] or {}).get("code", "")
                         if code == ERROR_SESSION_EXPIRED and _retry_auth:
-                            await self._reauthenticate()
+                            await self._reauthenticate(request_session)
                             return await self._request(
                                 method, endpoint, _retry_auth=False, **kwargs
                             )

@@ -169,17 +169,44 @@ class TestReauthenticate:
 
     async def test_session_limit_propagates_unchanged(self, api_client) -> None:
         """Test the session cap is not relabeled as an authentication failure."""
+        api_client._session_id = "expired"
         api_client.authenticate = AsyncMock(side_effect=SchluterSessionLimitError("too many"))
 
         with pytest.raises(SchluterSessionLimitError):
-            await api_client._reauthenticate()
+            await api_client._reauthenticate("expired")
 
-    async def test_other_login_errors_become_auth_failures(self, api_client) -> None:
-        """Test other login failures still surface as authentication errors."""
-        api_client.authenticate = AsyncMock(side_effect=SchluterApiError("nope"))
+    @pytest.mark.parametrize(
+        "error",
+        [SchluterConnectionError("offline"), SchluterApiError("HTTP 500")],
+    )
+    async def test_transient_login_errors_are_not_auth_failures(
+        self, api_client, error: SchluterApiError
+    ) -> None:
+        """Test a login that fails without rejecting the password keeps its error type."""
+        api_client._session_id = "expired"
+        api_client.authenticate = AsyncMock(side_effect=error)
+
+        with pytest.raises(type(error)) as raised:
+            await api_client._reauthenticate("expired")
+
+        assert not isinstance(raised.value, SchluterAuthenticationError)
+
+    async def test_rejected_credentials_are_an_auth_failure(self, api_client) -> None:
+        """Test a rejected password during re-login surfaces as an authentication error."""
+        api_client._session_id = "expired"
+        api_client.authenticate = AsyncMock(side_effect=SchluterAuthenticationError("bad"))
 
         with pytest.raises(SchluterAuthenticationError):
-            await api_client._reauthenticate()
+            await api_client._reauthenticate("expired")
+
+    async def test_already_replaced_session_is_reused(self, api_client) -> None:
+        """Test no login happens when another request already renewed the session."""
+        api_client._session_id = "new"
+        api_client.authenticate = AsyncMock()
+
+        await api_client._reauthenticate("expired")
+
+        api_client.authenticate.assert_not_awaited()
 
 
 async def test_credential_check_logs_out(hass: HomeAssistant) -> None:
