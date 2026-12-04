@@ -146,7 +146,8 @@ device metadata with per-poll attributes. Each entity reads its own
   `errorCodeSet1` (`{"raw": n}`, 0 = no fault). An RS1 reports 31
   attributes in total; there is no outdoor temperature or humidity.
 - Error codes seen: `SVCINVREQ` (unknown endpoint), `VALMISDATA` /
-  `VALMISONEOF` (missing parameters), `VALINVLD` (invalid value).
+  `VALMISONEOF` (missing parameters), `VALINVLD` (invalid value),
+  `USRBADLOGIN` (wrong email or password at login, sent with HTTP 200).
 - The API is undocumented. Confirm attribute names and values against a
   real device before relying on them, and record what you learned in the
   commit body. Writes to a real thermostat are run by the maintainer, not

@@ -101,6 +101,19 @@ class TestSessionLimit:
         with pytest.raises(SchluterAuthenticationError):
             await api_client.authenticate()
 
+    async def test_bad_login_code_is_authentication_error(self, api_client, mock_aiohttp):
+        """Test a wrong password, reported as USRBADLOGIN with HTTP 200, is an auth error."""
+        mock_aiohttp.post(
+            f"{API_BASE_URL}/login",
+            payload={"error": {"code": "USRBADLOGIN", "data": {"username": "test@example.com"}}},
+            status=200,
+        )
+
+        with pytest.raises(SchluterAuthenticationError, match="Invalid username or password"):
+            await api_client.authenticate()
+
+        assert not api_client.is_authenticated
+
     async def test_unknown_login_error_raises_api_error(self, api_client, mock_aiohttp):
         """Test that an unrecognized error code raises SchluterApiError."""
         mock_aiohttp.post(
@@ -863,6 +876,25 @@ class TestReviewRegressions:
         )
 
         with pytest.raises(SchluterConnectionError):
+            await api_client.get_locations()
+
+    async def test_reauth_with_rejected_password_is_auth_error(self, api_client, mock_aiohttp):
+        """Test USRBADLOGIN during re-auth surfaces as an authentication error."""
+        api_client._session_id = "expired"
+        api_client._account_id = 10001
+
+        mock_aiohttp.get(
+            f"{API_BASE_URL}/locations?account$id=10001",
+            payload={"error": {"code": "USRSESSEXP"}},
+            status=200,
+        )
+        mock_aiohttp.post(
+            f"{API_BASE_URL}/login",
+            payload={"error": {"code": "USRBADLOGIN", "data": {"username": "test@example.com"}}},
+            status=200,
+        )
+
+        with pytest.raises(SchluterAuthenticationError, match="Invalid username or password"):
             await api_client.get_locations()
 
     async def test_concurrent_expiry_logs_in_once(self, api_client, mock_aiohttp):

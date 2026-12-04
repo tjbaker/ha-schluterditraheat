@@ -32,6 +32,7 @@ ERROR_DAILY_LIMIT = "ACCDAYREQMAX"  # daily request cap; Neviweb documents
 ERROR_RATE_LIMIT = "ACCRATELIMIT"  # logging in too frequently
 ERROR_SESSION_LIMIT = "ACCSESSEXC"  # too many concurrent sessions
 ERROR_SESSION_EXPIRED = "USRSESSEXP"  # session expired; re-authenticate
+ERROR_BAD_LOGIN = "USRBADLOGIN"  # wrong email or password, sent with HTTP 200
 
 
 class SchluterApiError(Exception):
@@ -170,6 +171,8 @@ class SchluterApi:
             raise SchluterSessionExpiredError("Server session expired")
         if code == ERROR_RATE_LIMIT:
             raise SchluterRateLimitError("Login rate limited; wait a few minutes and try again.")
+        if code == ERROR_BAD_LOGIN:
+            raise SchluterAuthenticationError("Invalid username or password")
         raise SchluterApiError(f"API error: {code}")
 
     async def authenticate(self) -> None:
