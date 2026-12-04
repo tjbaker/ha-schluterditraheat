@@ -15,7 +15,7 @@ services:
   homeassistant:
     container_name: ha-schluterditraheat-dev
     # Keep in step with homeassistant== in requirements-dev.txt
-    image: ghcr.io/home-assistant/home-assistant:2026.9.3
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
     restart: unless-stopped
     privileged: false
     tty: true  # Proper log formatting and colors

@@ -13,7 +13,7 @@ Sinopé's Neviweb platform. There is no local API.
 - **Integration domain**: `schluterditraheat`
 - **IoT class**: `cloud_polling`
 - **Python**: 3.14 for development and CI
-- **Minimum Home Assistant**: 2026.9.0, set in `hacs.json`. Support the
+- **Minimum Home Assistant**: 2026.12.0, set in `hacs.json`. Support the
   version pinned in `requirements-dev.txt` and newer only; don't add
   compatibility shims for older cores. Raise the floor along with the pin.
 - **License**: MIT (no per-file license headers)
@@ -172,8 +172,9 @@ device metadata with per-poll attributes. Each entity reads its own
 
 ## Testing
 
-- Tests run against real Home Assistant via
-  `pytest-homeassistant-custom-component` (pinned in `requirements-dev.txt`).
+- Tests run against real Home Assistant via `pytest-homeassistant`, Home
+  Assistant's own test plugin. Its release must match the `homeassistant`
+  pin in `requirements-dev.txt`; bump the two together.
 - No real network calls. API tests use the `mock_aiohttp` / `api_client`
   fixtures in `tests/conftest.py`, an in-process fake session with an
   aioresponses-style API:

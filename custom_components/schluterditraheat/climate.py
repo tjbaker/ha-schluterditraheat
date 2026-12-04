@@ -59,7 +59,7 @@ class SchluterThermostat(SchluterEntity, ClimateEntity):
     # has_entity_name. Flipping this would rename existing entities.
     _attr_has_entity_name = False
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.TURN_OFF
@@ -89,13 +89,13 @@ class SchluterThermostat(SchluterEntity, ClimateEntity):
         return self._get_display_name(self._thermostat)
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         thermostat = self.coordinator.data.get(self._device_id, {})
         return thermostat.get("current_temperature")
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
         thermostat = self.coordinator.data.get(self._device_id, {})
         return thermostat.get("target_temperature")

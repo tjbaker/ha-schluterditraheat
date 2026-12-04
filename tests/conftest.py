@@ -1,7 +1,7 @@
 """Shared pytest fixtures for the Schluter DITRA-HEAT tests.
 
-Tests run against the real Home Assistant package via
-pytest-homeassistant-custom-component. HTTP traffic is faked with a small
+Tests run against the real Home Assistant package via pytest-homeassistant,
+Home Assistant's own test plugin. HTTP traffic is faked with a small
 in-process session (see ``MockSession``) because aioresponses is not
 compatible with the aiohttp release Home Assistant ships.
 """
@@ -31,12 +31,6 @@ if str(ROOT) not in sys.path:
 # HA's loader temporarily puts its testing_config (which ships a regular
 # custom_components package) on sys.path; importing first keeps ours visible.
 import custom_components  # noqa: E402,F401
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Allow Home Assistant to load the integration under test."""
-    yield
 
 
 @pytest.fixture
@@ -253,7 +247,7 @@ async def init_integration(hass, mock_cloud: MockSession, mock_session, recorder
     """
     from unittest.mock import AsyncMock, patch
 
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.schluterditraheat.const import DOMAIN
 
@@ -283,9 +277,9 @@ async def init_integration(hass, mock_cloud: MockSession, mock_session, recorder
 def snapshot(snapshot):
     """Snapshots with Home Assistant's serializer (stable ids and timestamps).
 
-    pytest-homeassistant-custom-component defines the same override, but
+    pytest-homeassistant defines the same override, but
     syrupy's own fixture can win depending on plugin load order.
     """
-    from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
+    from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 
     return snapshot.use_extension(HomeAssistantSnapshotExtension)
