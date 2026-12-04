@@ -77,9 +77,7 @@ class SchluterEntity(CoordinatorEntity[SchluterDataUpdateCoordinator]):
             manufacturer=thermostat.get("vendor") or DEFAULT_MANUFACTURER,
             model=resolve_model(thermostat),
             serial_number=self._identifier,
-            # DeviceInfo is a TypedDict before HA 2026.12 (a dataclass from then
-            # on), and mypy cannot check ** expansion into a TypedDict.
-            **versions,  # type: ignore[typeddict-item]
+            **versions,
         )
 
 

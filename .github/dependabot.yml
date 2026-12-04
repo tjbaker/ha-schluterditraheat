@@ -5,8 +5,8 @@ updates:
     schedule:
       interval: "weekly"
     groups:
-      # pytest-homeassistant-custom-component pins exact homeassistant and
-      # pytest* versions, so these must be bumped together in one PR.
+      # pytest-homeassistant pins exact homeassistant and pytest versions,
+      # so these must be bumped together in one PR.
       homeassistant-test-stack:
         patterns:
           - "homeassistant"

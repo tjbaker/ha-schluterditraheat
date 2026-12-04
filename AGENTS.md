@@ -172,8 +172,9 @@ device metadata with per-poll attributes. Each entity reads its own
 
 ## Testing
 
-- Tests run against real Home Assistant via
-  `pytest-homeassistant-custom-component` (pinned in `requirements-dev.txt`).
+- Tests run against real Home Assistant via `pytest-homeassistant`, Home
+  Assistant's own test plugin. Its release must match the `homeassistant`
+  pin in `requirements-dev.txt`; bump the two together.
 - No real network calls. API tests use the `mock_aiohttp` / `api_client`
   fixtures in `tests/conftest.py`, an in-process fake session with an
   aioresponses-style API:
