@@ -65,21 +65,22 @@ class SchluterEntity(CoordinatorEntity[SchluterDataUpdateCoordinator]):
         """
         thermostat = self._thermostat
 
-        info = DeviceInfo(
+        # Omit rather than blank: an absent key is hidden in the UI, an empty
+        # one renders as a stray blank row.
+        versions: dict[str, str] = {
+            key: value for key in ("sw_version", "hw_version") if (value := thermostat.get(key))
+        }
+
+        return DeviceInfo(
             identifiers={(DOMAIN, self._identifier)},
             name=thermostat.get("group_name") or thermostat.get("name"),
             manufacturer=thermostat.get("vendor") or DEFAULT_MANUFACTURER,
             model=resolve_model(thermostat),
             serial_number=self._identifier,
+            # DeviceInfo is a TypedDict before HA 2026.12 (a dataclass from then
+            # on), and mypy cannot check ** expansion into a TypedDict.
+            **versions,  # type: ignore[typeddict-item]
         )
-
-        # Omit rather than blank: an absent key is hidden in the UI, an empty
-        # one renders as a stray blank row.
-        for key in ("sw_version", "hw_version"):
-            if value := thermostat.get(key):
-                info[key] = value
-
-        return info
 
 
 class SchluterLocationEntity(CoordinatorEntity[SchluterDataUpdateCoordinator]):
