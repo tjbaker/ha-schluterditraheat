@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.3.0](https://github.com/tjbaker/ha-schluterditraheat/compare/2.2.1...2.3.0) (2026-12-04)
+
+
+### Features
+
+* require Home Assistant 2026.12 or later ([9e9bca6](https://github.com/tjbaker/ha-schluterditraheat/commit/9e9bca6c60caedc41b91547668de6581a0b3d608))
+
+
+### Bug Fixes
+
+* build config flow schemas with probatio ([9e9bca6](https://github.com/tjbaker/ha-schluterditraheat/commit/9e9bca6c60caedc41b91547668de6581a0b3d608))
+* build DeviceInfo in one call instead of setting keys on it ([9e9bca6](https://github.com/tjbaker/ha-schluterditraheat/commit/9e9bca6c60caedc41b91547668de6581a0b3d608))
+* register the refresh button through the shared entity base ([9e9bca6](https://github.com/tjbaker/ha-schluterditraheat/commit/9e9bca6c60caedc41b91547668de6581a0b3d608))
+* share one re-login between requests that expire together ([29ad797](https://github.com/tjbaker/ha-schluterditraheat/commit/29ad7971484531cdd4ae48b8cb9090eeaf61a52c))
+* stop transient re-login failures asking for a password ([29ad797](https://github.com/tjbaker/ha-schluterditraheat/commit/29ad7971484531cdd4ae48b8cb9090eeaf61a52c))
+* treat USRBADLOGIN as rejected credentials ([29ad797](https://github.com/tjbaker/ha-schluterditraheat/commit/29ad7971484531cdd4ae48b8cb9090eeaf61a52c))
+* use the native climate temperature members from Home Assistant 2026.12 ([9e9bca6](https://github.com/tjbaker/ha-schluterditraheat/commit/9e9bca6c60caedc41b91547668de6581a0b3d608))
+
 ## [2.2.1](https://github.com/tjbaker/ha-schluterditraheat/compare/2.2.0...2.2.1) (2026-10-02)
 
 
