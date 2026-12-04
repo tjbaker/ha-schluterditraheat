@@ -7,6 +7,7 @@ entity IDs and unique IDs, states, and the climate services.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -671,3 +672,17 @@ class TestReviewRegressions:
             )
 
         refresh.assert_awaited_once()
+
+
+async def test_setup_reports_no_deprecated_usage(
+    hass: HomeAssistant, init_integration: MockConfigEntry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test setting up every platform uses nothing Home Assistant has deprecated."""
+    records = caplog.get_records("setup") + caplog.get_records("call")
+    reported = [
+        record.getMessage()
+        for record in records
+        if record.levelno >= logging.WARNING and "deprecated" in record.getMessage()
+    ]
+
+    assert reported == []

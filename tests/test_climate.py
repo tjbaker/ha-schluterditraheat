@@ -67,12 +67,24 @@ class TestClimateProperties:
         assert thermostat.name == "DITRA-HEAT-E-RS1"
 
     def test_current_temperature(self, thermostat):
-        """Test current_temperature reads from coordinator data."""
-        assert thermostat.current_temperature == 23.33
+        """Test native_current_temperature reads from coordinator data."""
+        assert thermostat.native_current_temperature == 23.33
 
     def test_target_temperature(self, thermostat):
-        """Test target_temperature reads from coordinator data."""
-        assert thermostat.target_temperature == 22.0
+        """Test native_target_temperature reads from coordinator data."""
+        assert thermostat.native_target_temperature == 22.0
+
+    def test_no_deprecated_temperature_members(self):
+        """Test the entity defines none of the names Home Assistant 2026.12 deprecated."""
+        deprecated = {
+            "_attr_temperature_unit",
+            "temperature_unit",
+            "current_temperature",
+            "target_temperature",
+            "target_temperature_high",
+            "target_temperature_low",
+        }
+        assert not deprecated & vars(SchluterThermostat).keys()
 
     def test_hvac_mode_auto(self, thermostat):
         """Test hvac_mode returns AUTO for 'auto'."""
