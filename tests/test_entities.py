@@ -14,6 +14,7 @@ from custom_components.schluterditraheat.const import DEFAULT_MODEL, DOMAIN
 from custom_components.schluterditraheat.sensor import (
     SchluterHeatingOutputSensor,
     SchluterPowerSensor,
+    SchluterTemperatureSensor,
     SchluterWifiSignalSensor,
 )
 
@@ -120,6 +121,26 @@ class TestHeatingOutputSensor:
         """Test unique_id is based on identifier."""
         sensor = SchluterHeatingOutputSensor(coordinator, 40001)
         assert sensor._attr_unique_id == "aa11bb22cc33dd44_heating_output"
+
+
+class TestTemperatureSensor:
+    """Test temperature sensor entity."""
+
+    def test_native_value(self, coordinator: MagicMock) -> None:
+        """Test native_value is the thermostat's current temperature."""
+        sensor = SchluterTemperatureSensor(coordinator, 40001)
+        assert sensor.native_value == 23.33
+
+    def test_native_value_missing(self, coordinator: MagicMock) -> None:
+        """Test native_value is None when the thermostat reports no temperature."""
+        del coordinator.data[40001]["current_temperature"]
+        sensor = SchluterTemperatureSensor(coordinator, 40001)
+        assert sensor.native_value is None
+
+    def test_unique_id(self, coordinator: MagicMock) -> None:
+        """Test unique_id is based on identifier."""
+        sensor = SchluterTemperatureSensor(coordinator, 40001)
+        assert sensor._attr_unique_id == "aa11bb22cc33dd44_temperature"
 
 
 class TestPowerSensor:

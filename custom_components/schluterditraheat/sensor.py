@@ -15,6 +15,7 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -37,6 +38,7 @@ async def async_setup_entry(
     for device_id, thermostat in coordinator.data.items():
         entities.append(SchluterHeatingOutputSensor(coordinator, device_id))
         entities.append(SchluterPowerSensor(coordinator, device_id))
+        entities.append(SchluterTemperatureSensor(coordinator, device_id))
 
         # Only create the Wi-Fi sensor for devices that actually report a
         # signal, rather than leaving everyone else with a permanently unknown
@@ -78,6 +80,32 @@ class SchluterHeatingOutputSensor(SchluterEntity, SensorEntity):
     def native_value(self) -> int:
         """Return the current heating output percentage."""
         return self._thermostat.get("heating_percent", 0)
+
+
+class SchluterTemperatureSensor(SchluterEntity, SensorEntity):
+    """Temperature the thermostat is regulating to.
+
+    The same reading as the climate entity's current temperature (the floor
+    probe or the air sensor, depending on the thermostat's air/floor mode).
+    Home Assistant keeps long-term statistics for measurement sensors only,
+    not for a climate entity's attributes, so without this the reading is
+    lost when the recorder purges its history.
+    """
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: SchluterDataUpdateCoordinator, device_id: int) -> None:
+        """Initialize the temperature sensor."""
+        super().__init__(coordinator, device_id)
+        self._attr_unique_id = f"{self._identifier}_temperature"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the current temperature in Celsius."""
+        return self._thermostat.get("current_temperature")
 
 
 class SchluterWifiSignalSensor(SchluterEntity, SensorEntity):
