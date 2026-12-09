@@ -57,6 +57,7 @@ Each thermostat appears as a device named after its room:
 |--------|------|-------------|
 | Floor Heat | Climate | Temperature, mode and presets (see below) |
 | Heating Output | Sensor | Current heating output percentage (0–100%) |
+| Temperature | Sensor | The temperature the thermostat is regulating to (floor or air, per its sensor mode); the same reading as the climate entity, as a sensor so Home Assistant keeps long-term statistics for it |
 | Power | Sensor | Instantaneous power draw in watts — full connected load while heating, 0 when idle (the cable switches on and off rather than modulating) |
 | GFCI Status | Binary sensor | Ground fault detection (problem) |
 | Fault | Binary sensor | On when the thermostat reports a fault; the raw code is in the `error_code` attribute (problem) |
