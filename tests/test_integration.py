@@ -53,6 +53,7 @@ ATTRIBUTE_URL = re.compile(rf"{re.escape(API_BASE_URL)}/device/{DEVICE_ID}/attri
 EXPECTED_ENTITIES = {
     "climate.foyer_floor_heat": "a1b2c3d4e5f60718",
     "sensor.foyer_heating_output": "a1b2c3d4e5f60718_heating_output",
+    "sensor.foyer_temperature": "a1b2c3d4e5f60718_temperature",
     "binary_sensor.foyer_gfci_status": "a1b2c3d4e5f60718_gfci",
     "sensor.foyer_power": "a1b2c3d4e5f60718_power",
     "sensor.foyer_wi_fi_signal": "a1b2c3d4e5f60718_wifi_signal",
@@ -136,6 +137,12 @@ class TestRecordedPayload:
         recorded = load_fixture("attributes_rs1.json")
         assert hass.states.get("sensor.foyer_wi_fi_signal").state == str(recorded["wifiRssi"])
         assert hass.states.get("sensor.foyer_heating_output").state == "0"
+        # A measurement sensor, so the recorder keeps long-term statistics for the reading.
+        temperature = hass.states.get("sensor.foyer_temperature")
+        assert float(temperature.state) == recorded["roomTemperatureDisplay"]["value"]
+        assert temperature.attributes["device_class"] == "temperature"
+        assert temperature.attributes["state_class"] == "measurement"
+        assert temperature.attributes["unit_of_measurement"] == "°C"
         assert hass.states.get("binary_sensor.foyer_gfci_status").state == "off"
         price = hass.states.get("sensor.home_electricity_price")
         assert price.state == str(load_fixture("locations.json")[0]["kwhCost"])

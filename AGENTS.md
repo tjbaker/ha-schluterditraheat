@@ -73,7 +73,7 @@ account's session limit and API rate limits. Avoid restart loops.
 | `config_flow.py` | User, reauth and reconfigure steps (email/password) |
 | `entity.py` | `SchluterEntity` (thermostat device) and `SchluterLocationEntity` (location service device) bases: coordinator wiring, availability, shared `device_info` |
 | `climate.py` | Thermostat entity: HVAC modes, Away and Frost protection presets, setpoint range from the device, optimistic writes |
-| `sensor.py` | Heating output %, power (W), Wi-Fi signal (dBm), location electricity price |
+| `sensor.py` | Temperature, heating output %, power (W), Wi-Fi signal (dBm), location electricity price |
 | `binary_sensor.py` | GFCI and fault-code problem sensors |
 | `switch.py` | Early start configuration switch |
 | `select.py` | Location Home/Away (occupancy); Backlight and Keypad thermostat settings |
