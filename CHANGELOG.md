@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/tjbaker/ha-schluterditraheat/compare/2.3.0...2.4.0) (2026-12-14)
+
+
+### Features
+
+* add a temperature sensor with long-term statistics ([#30](https://github.com/tjbaker/ha-schluterditraheat/issues/30)) ([1869541](https://github.com/tjbaker/ha-schluterditraheat/commit/18695415102338f447824dc77056ca787a3c381e))
+
 ## [2.3.0](https://github.com/tjbaker/ha-schluterditraheat/compare/2.2.1...2.3.0) (2026-12-04)
 
 
